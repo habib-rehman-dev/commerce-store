@@ -1,3 +1,5 @@
+import uuid
+from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,11 +17,6 @@ async def upload_product_image(
     image: UploadFile = File(...),
     admin=Depends(require_admin),
 ):
-    if not is_configured():
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Cloudinary is not configured",
-        )
     if image.content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
         raise HTTPException(status_code=415, detail="Only JPEG, PNG, WebP, and GIF images are supported")
 
@@ -29,13 +26,33 @@ async def upload_product_image(
     if len(content) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image must be 10 MB or smaller")
 
+    # 1. If Cloudinary is configured, use it
+    if is_configured():
+        try:
+            return await upload_image(content, image.filename or "product-image")
+        except Exception:
+            pass  # Fallback to local storage
+
+    # 2. Local storage fallback (works out of the box without any third-party credentials)
+    ext = Path(image.filename or "").suffix.lower() or ".jpg"
+    unique_filename = f"{uuid.uuid4().hex}{ext}"
+
+    api_uploads = Path(__file__).resolve().parents[2] / "uploads"
+    web_uploads = Path(__file__).resolve().parents[4] / "web" / "public" / "uploads"
+
+    api_uploads.mkdir(parents=True, exist_ok=True)
+    (api_uploads / unique_filename).write_bytes(content)
+
     try:
-        return await upload_image(content, image.filename or "product-image")
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Cloudinary upload failed",
-        ) from exc
+        web_uploads.mkdir(parents=True, exist_ok=True)
+        (web_uploads / unique_filename).write_bytes(content)
+    except Exception:
+        pass
+
+    return {
+        "url": f"/uploads/{unique_filename}",
+        "public_id": f"local_{unique_filename}",
+    }
 
 
 @router.delete("/images", status_code=status.HTTP_204_NO_CONTENT)
@@ -43,6 +60,20 @@ async def delete_product_image(
     public_id: str = Query(..., min_length=1),
     admin=Depends(require_admin),
 ):
+    if public_id.startswith("local_"):
+        filename = public_id.removeprefix("local_")
+        for folder in [
+            Path(__file__).resolve().parents[2] / "uploads",
+            Path(__file__).resolve().parents[4] / "web" / "public" / "uploads",
+        ]:
+            target = folder / filename
+            if target.exists():
+                try:
+                    target.unlink()
+                except Exception:
+                    pass
+        return
+
     try:
         await delete_images([public_id])
     except RuntimeError as exc:

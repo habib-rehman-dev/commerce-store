@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.database import Base, engine
 import app.models  # noqa: F401
@@ -60,6 +62,11 @@ async def global_exception_handler(request: Request, exc: Exception):
 async def health():
     database = "postgresql" if settings.DATABASE_URL.startswith("postgresql") else "sqlite"
     return {"success": True, "message": "API is running", "database": database}
+
+# Static uploads directory
+uploads_dir = Path(__file__).resolve().parents[2] / "uploads"
+uploads_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
 # Feature Routers
 app.include_router(auth.router,           prefix="/api/auth",           tags=["auth"])

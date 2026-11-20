@@ -120,8 +120,15 @@ export function AdminDashboard({
     let uploadedImage: UploadedImage | null = null;
 
     try {
-      const categoryId = newProduct.category_id || categoriesList.items[0]?.id;
-      const brandId = newProduct.brand_id || brandsList.items[0]?.id;
+      let categoryId = newProduct.category_id;
+      if (!categoryId || !categoriesList.items.some(c => c.id === categoryId)) {
+        categoryId = categoriesList.items[0]?.id || "";
+      }
+
+      let brandId = newProduct.brand_id;
+      if (!brandId || !brandsList.items.some(b => b.id === brandId)) {
+        brandId = brandsList.items[0]?.id || "";
+      }
 
       if (!categoryId) {
         throw new Error("Please select or create a Category first.");
@@ -557,7 +564,7 @@ export function AdminDashboard({
                     />
                     <select
                       className="h-9 rounded-lg border bg-background px-3 text-xs"
-                      value={newProduct.category_id || categoriesList.items[0]?.id || ""}
+                      value={newProduct.category_id && categoriesList.items.some(c => c.id === newProduct.category_id) ? newProduct.category_id : (categoriesList.items[0]?.id || "")}
                       onChange={(e) => setNewProduct({ ...newProduct, category_id: e.target.value })}
                       required
                     >
@@ -569,7 +576,7 @@ export function AdminDashboard({
                   </div>
                   <select
                     className="w-full h-9 rounded-lg border bg-background px-3 text-xs"
-                    value={newProduct.brand_id || brandsList.items[0]?.id || ""}
+                    value={newProduct.brand_id && brandsList.items.some(b => b.id === newProduct.brand_id) ? newProduct.brand_id : (brandsList.items[0]?.id || "")}
                     onChange={(e) => setNewProduct({ ...newProduct, brand_id: e.target.value })}
                     required
                   >
