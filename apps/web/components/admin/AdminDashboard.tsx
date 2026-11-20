@@ -608,7 +608,7 @@ export function AdminDashboard({
                       className="file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-primary file:text-primary-foreground file:text-xs"
                     />
                   </div>
-                  <Button disabled={isSubmitting} className="w-full mt-2" size="sm">
+                  <Button type="submit" disabled={isSubmitting} className="w-full mt-2" size="sm">
                     {isSubmitting ? "Creating..." : "Create Product"}
                   </Button>
                 </form>
@@ -791,7 +791,7 @@ export function AdminDashboard({
                     value={newCategory.description}
                     onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
                   />
-                  <Button disabled={isSubmitting} className="w-full" size="sm">
+                  <Button type="submit" disabled={isSubmitting} className="w-full" size="sm">
                     Create Category
                   </Button>
                 </form>
@@ -855,7 +855,7 @@ export function AdminDashboard({
                     value={newBrand.description}
                     onChange={(e) => setNewBrand({ ...newBrand, description: e.target.value })}
                   />
-                  <Button disabled={isSubmitting} className="w-full" size="sm">
+                  <Button type="submit" disabled={isSubmitting} className="w-full" size="sm">
                     Create Brand
                   </Button>
                 </form>
@@ -932,7 +932,7 @@ export function AdminDashboard({
                     value={newCoupon.min_order_value}
                     onChange={(e) => setNewCoupon({ ...newCoupon, min_order_value: e.target.value })}
                   />
-                  <Button disabled={isSubmitting} className="w-full" size="sm">
+                  <Button type="submit" disabled={isSubmitting} className="w-full" size="sm">
                     Create Coupon
                   </Button>
                 </form>
