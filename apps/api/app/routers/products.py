@@ -38,7 +38,7 @@ async def upload_product_image(
     unique_filename = f"{uuid.uuid4().hex}{ext}"
 
     api_uploads = Path(__file__).resolve().parents[2] / "uploads"
-    web_uploads = Path(__file__).resolve().parents[4] / "web" / "public" / "uploads"
+    web_uploads = Path(__file__).resolve().parents[3] / "web" / "public" / "uploads"
 
     api_uploads.mkdir(parents=True, exist_ok=True)
     (api_uploads / unique_filename).write_bytes(content)
@@ -64,7 +64,7 @@ async def delete_product_image(
         filename = public_id.removeprefix("local_")
         for folder in [
             Path(__file__).resolve().parents[2] / "uploads",
-            Path(__file__).resolve().parents[4] / "web" / "public" / "uploads",
+            Path(__file__).resolve().parents[3] / "web" / "public" / "uploads",
         ]:
             target = folder / filename
             if target.exists():
