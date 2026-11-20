@@ -2,10 +2,15 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 
-export default async function CheckoutPage() {
+interface Props {
+  searchParams: Promise<{ coupon?: string }>;
+}
+
+export default async function CheckoutPage({ searchParams }: Props) {
+  const { coupon } = await searchParams;
   const session = await auth();
   if (!session?.user || !session.accessToken) {
-    redirect("/sign-in?callbackUrl=/checkout");
+    redirect(`/sign-in?callbackUrl=/checkout${coupon ? `?coupon=${encodeURIComponent(coupon)}` : ""}`);
   }
 
   return (
@@ -17,7 +22,7 @@ export default async function CheckoutPage() {
           Choose a payment method and provide your delivery address.
         </p>
       </div>
-      <CheckoutForm token={session.accessToken} />
+      <CheckoutForm token={session.accessToken} initialCoupon={coupon} />
     </div>
   );
 }

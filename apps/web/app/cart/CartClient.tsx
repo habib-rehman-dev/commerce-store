@@ -230,34 +230,54 @@ export function CartClient({ initialCart, token }: Props) {
 
             <div className="mt-6 space-y-4">
               <div>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Coupon (e.g. SAVE10)"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    className="text-xs uppercase"
-                  />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isApplyingCoupon || !couponCode.trim()}
-                    onClick={applyCoupon}
-                  >
-                    {isApplyingCoupon ? "..." : "Apply"}
-                  </Button>
-                </div>
-                {couponError && (
-                  <p className="text-xs text-red-500 mt-1">{couponError}</p>
-                )}
-                {appliedCoupon && !couponError && (
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Coupon {appliedCoupon.code} applied!
-                  </p>
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between p-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-xs">
+                    <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-medium">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span>Coupon <strong>{appliedCoupon.code}</strong> applied ({appliedCoupon.discount_type === "percentage" ? `${appliedCoupon.discount_value}% off` : `$${appliedCoupon.discount_value} off`})</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-red-500"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponCode("");
+                        setCouponError("");
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Coupon (e.g. SAVE10)"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        className="text-xs uppercase"
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isApplyingCoupon || !couponCode.trim()}
+                        onClick={applyCoupon}
+                      >
+                        {isApplyingCoupon ? "..." : "Apply"}
+                      </Button>
+                    </div>
+                    {couponError && (
+                      <p className="text-xs text-red-500 mt-1">{couponError}</p>
+                    )}
+                  </>
                 )}
               </div>
 
-              <Link href="/checkout" className="block">
+              <Link
+                href={appliedCoupon ? `/checkout?coupon=${encodeURIComponent(appliedCoupon.code)}` : "/checkout"}
+                className="block"
+              >
                 <Button className="w-full flex items-center justify-center gap-2" size="lg">
                   Proceed to Checkout
                   <ArrowRight className="w-4 h-4" />

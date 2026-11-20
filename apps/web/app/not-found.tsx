@@ -8,9 +8,9 @@ export default function NotFound() {
       <p className="text-muted-foreground mb-6 max-w-md">
         The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.
       </p>
-      <Button asChild>
-        <Link href="/">Back to Home</Link>
-      </Button>
+      <Link href="/">
+        <Button>Back to Home</Button>
+      </Link>
     </div>
   );
 }

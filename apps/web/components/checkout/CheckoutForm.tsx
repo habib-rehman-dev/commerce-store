@@ -8,13 +8,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/componen
 import { Input } from "@workspace/ui/components/input";
 import { CreditCard, Truck, Loader2 } from "lucide-react";
 
-type Props = { token: string };
+type Props = {
+  token: string;
+  initialCoupon?: string;
+};
 
-export function CheckoutForm({ token }: Props) {
+export function CheckoutForm({ token, initialCoupon }: Props) {
   const router = useRouter();
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "cod">("stripe");
   const [message, setMessage] = useState("");
-  const [couponCode, setCouponCode] = useState("");
+  const [couponCode, setCouponCode] = useState(initialCoupon?.toUpperCase() || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -93,17 +96,38 @@ export function CheckoutForm({ token }: Props) {
             <Input name="country" placeholder="Country *" defaultValue="US" required />
           </div>
 
-          <div className="space-y-4 pt-4 border-t">
-            <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-              2. Optional Coupon
-            </h4>
-            <Input
-              name="coupon_code"
-              placeholder="Discount code (e.g. SAVE10)"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-              className="uppercase"
-            />
+          <div className="space-y-3 pt-4 border-t">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+                2. Optional Coupon
+              </h4>
+              <span className="text-[11px] text-muted-foreground">One coupon per order</span>
+            </div>
+            <div className="flex gap-2">
+              <Input
+                name="coupon_code"
+                placeholder="Discount code (e.g. SAVE10)"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                className="uppercase text-xs"
+              />
+              {couponCode && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-muted-foreground hover:text-red-500"
+                  onClick={() => setCouponCode("")}
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+            {couponCode && (
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                Coupon code {couponCode} will be validated and applied at checkout.
+              </p>
+            )}
           </div>
 
           <div className="space-y-4 pt-4 border-t">

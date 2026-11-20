@@ -39,14 +39,35 @@ async def create_order_from_cart(db: AsyncSession, user_id: str, data: OrderCrea
     # 2. Check coupon if provided
     discount = 0.0
     if data.coupon_code:
-        c_res = await db.execute(select(Coupon).where(Coupon.code == data.coupon_code.upper()))
+        code_upper = data.coupon_code.strip().upper()
+
+        # Enforce single-use per user: coupon cannot be reused if already used by this user
+        past_used = await db.execute(
+            select(Order).where(
+                Order.user_id == user_id,
+                func.upper(Order.coupon_code) == code_upper,
+                Order.status != "cancelled"
+            )
+        )
+        if past_used.first():
+            raise ValueError(f"Coupon '{code_upper}' has already been used on your account. Each coupon can only be applied once per customer.")
+
+        c_res = await db.execute(select(Coupon).where(Coupon.code == code_upper))
         coupon = c_res.scalar_one_or_none()
-        if coupon and coupon.status == "active":
-            if coupon.discount_type == "percentage":
-                discount = (subtotal * coupon.discount_value) / 100.0
-            else:
-                discount = min(coupon.discount_value, subtotal)
-            coupon.used_count += 1
+        if not coupon or coupon.status != "active":
+            raise ValueError(f"Coupon '{code_upper}' is invalid or expired.")
+
+        if coupon.max_uses is not None and coupon.used_count >= coupon.max_uses:
+            raise ValueError(f"Coupon '{code_upper}' usage limit has been reached.")
+
+        if coupon.min_order_value is not None and subtotal < coupon.min_order_value:
+            raise ValueError(f"Coupon '{code_upper}' requires a minimum order value of ${coupon.min_order_value:.2f}.")
+
+        if coupon.discount_type == "percentage":
+            discount = (subtotal * coupon.discount_value) / 100.0
+        else:
+            discount = min(coupon.discount_value, subtotal)
+        coupon.used_count += 1
 
     shipping_fee = 0.0 if subtotal > 100 else 10.0
     total = max(0.0, subtotal - discount + shipping_fee)
