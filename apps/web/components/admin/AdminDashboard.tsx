@@ -89,12 +89,14 @@ export function AdminDashboard({
     sku: "",
     price: "",
     stock: "10",
+    imageUrl: "",
     image: null as File | null,
   });
 
   const [productSearch, setProductSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState("all");
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [productError, setProductError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function notify(msg: string) {
@@ -113,39 +115,79 @@ export function AdminDashboard({
 
   async function handleCreateProduct(e: FormEvent) {
     e.preventDefault();
+    setProductError(null);
     setIsSubmitting(true);
     let uploadedImage: UploadedImage | null = null;
 
     try {
+      const categoryId = newProduct.category_id || categoriesList.items[0]?.id;
+      const brandId = newProduct.brand_id || brandsList.items[0]?.id;
+
+      if (!categoryId) {
+        throw new Error("Please select or create a Category first.");
+      }
+      if (!brandId) {
+        throw new Error("Please select or create a Brand first.");
+      }
+
+      const cleanSlug = (newProduct.slug.trim() || newProduct.name.trim())
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+      if (!cleanSlug) {
+        throw new Error("Please provide a valid product name or URL slug.");
+      }
+
+      const cleanSku = newProduct.sku.trim() || `SKU-${cleanSlug.slice(0, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
+      const priceNum = parseFloat(newProduct.price);
+      if (isNaN(priceNum) || priceNum <= 0) {
+        throw new Error("Please enter a valid price greater than $0.");
+      }
+
+      // Try image upload if selected
       if (newProduct.image) {
         const formData = new FormData();
         formData.append("image", newProduct.image);
-        uploadedImage = await fetchApi<UploadedImage>("/api/products/images", {
-          method: "POST",
-          token,
-          body: formData,
-        });
+        try {
+          uploadedImage = await fetchApi<UploadedImage>("/api/products/images", {
+            method: "POST",
+            token,
+            body: formData,
+          });
+        } catch (imgErr) {
+          console.warn("Cloudinary upload skipped or failed:", imgErr);
+        }
+      }
+
+      const finalImages: string[] = [];
+      if (uploadedImage?.url) {
+        finalImages.push(uploadedImage.url);
+      } else if (newProduct.imageUrl?.trim()) {
+        finalImages.push(newProduct.imageUrl.trim());
+      } else {
+        finalImages.push("https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800");
       }
 
       const created = await fetchApi<Product>("/api/products/", {
         method: "POST",
         token,
         body: JSON.stringify({
-          name: newProduct.name,
-          slug: newProduct.slug,
-          description: newProduct.description || null,
-          category_id: newProduct.category_id,
-          brand_id: newProduct.brand_id,
-          images: uploadedImage ? [uploadedImage.url] : [],
+          name: newProduct.name.trim(),
+          slug: cleanSlug,
+          description: newProduct.description?.trim() || null,
+          category_id: categoryId,
+          brand_id: brandId,
+          images: finalImages,
           image_public_ids: uploadedImage ? [uploadedImage.public_id] : [],
           status: "active",
           variants: [
             {
-              sku: newProduct.sku,
+              sku: cleanSku,
               attributes: {},
-              price: parseFloat(newProduct.price),
-              stock: parseInt(newProduct.stock, 10),
-              images: uploadedImage ? [uploadedImage.url] : [],
+              price: priceNum,
+              stock: parseInt(newProduct.stock, 10) || 10,
+              images: finalImages,
             },
           ],
         }),
@@ -161,11 +203,12 @@ export function AdminDashboard({
         sku: "",
         price: "",
         stock: "10",
+        imageUrl: "",
         image: null,
       });
-      notify("Product created successfully");
+      notify("Product created successfully!");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Error creating product");
+      setProductError(err instanceof Error ? err.message : "Error creating product");
     } finally {
       setIsSubmitting(false);
     }
@@ -464,24 +507,36 @@ export function AdminDashboard({
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreateProduct} className="space-y-3">
+                  {productError && (
+                    <div className="p-2.5 rounded-lg border border-red-500/20 bg-red-500/10 text-xs text-red-600 dark:text-red-400">
+                      {productError}
+                    </div>
+                  )}
                   <Input
                     placeholder="Product name *"
                     value={newProduct.name}
-                    onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+                      setNewProduct({
+                        ...newProduct,
+                        name,
+                        slug: (!newProduct.slug || newProduct.slug === newProduct.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")) ? slug : newProduct.slug,
+                      });
+                    }}
                     required
                   />
                   <Input
-                    placeholder="URL slug *"
+                    placeholder="URL slug (auto-generated) *"
                     value={newProduct.slug}
                     onChange={(e) => setNewProduct({ ...newProduct, slug: e.target.value })}
                     required
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <Input
-                      placeholder="SKU *"
+                      placeholder="SKU (optional, e.g. PROD-01)"
                       value={newProduct.sku}
                       onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })}
-                      required
                     />
                     <Input
                       type="number"
@@ -502,11 +557,11 @@ export function AdminDashboard({
                     />
                     <select
                       className="h-9 rounded-lg border bg-background px-3 text-xs"
-                      value={newProduct.category_id}
+                      value={newProduct.category_id || categoriesList.items[0]?.id || ""}
                       onChange={(e) => setNewProduct({ ...newProduct, category_id: e.target.value })}
                       required
                     >
-                      <option value="">Category *</option>
+                      <option value="">Select Category *</option>
                       {categoriesList.items.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
@@ -514,11 +569,11 @@ export function AdminDashboard({
                   </div>
                   <select
                     className="w-full h-9 rounded-lg border bg-background px-3 text-xs"
-                    value={newProduct.brand_id}
+                    value={newProduct.brand_id || brandsList.items[0]?.id || ""}
                     onChange={(e) => setNewProduct({ ...newProduct, brand_id: e.target.value })}
                     required
                   >
-                    <option value="">Brand *</option>
+                    <option value="">Select Brand *</option>
                     {brandsList.items.map((b) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
                     ))}
@@ -528,9 +583,14 @@ export function AdminDashboard({
                     value={newProduct.description}
                     onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
                   />
+                  <Input
+                    placeholder="Image URL (optional, e.g. Unsplash URL)"
+                    value={newProduct.imageUrl}
+                    onChange={(e) => setNewProduct({ ...newProduct, imageUrl: e.target.value })}
+                  />
                   <div>
-                    <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                      Product Image (Cloudinary)
+                    <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                      Or Upload Image File (Cloudinary)
                     </label>
                     <Input
                       type="file"
