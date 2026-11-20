@@ -39,29 +39,17 @@ function ThemeHotkey() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      // 1. Immediately ignore if the user is typing in any input element
-      if (isTypingTarget(event.target)) {
-        return
-      }
+      try {
+        if (!event || typeof event.key !== "string") return
+        if (isTypingTarget(event.target)) return
+        if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
 
-      if (event.defaultPrevented || event.repeat) {
-        return
+        if (event.key.toLowerCase() === "d") {
+          setTheme(resolvedTheme === "dark" ? "light" : "dark")
+        }
+      } catch {
+        // Guard against any unexpected DOM/event target errors
       }
-
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return
-      }
-
-      // Safe access: event.key can be undefined on certain virtual keyboards or IME inputs
-      if (!event.key || typeof event.key !== "string") {
-        return
-      }
-
-      if (event.key.toLowerCase() !== "d") {
-        return
-      }
-
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
     }
 
     window.addEventListener("keydown", onKeyDown)

@@ -20,15 +20,15 @@ async def seed():
             status="active",
             hashed_password=get_password_hash("admin123")
         )
-        # customer = User(
-        #     id=str(uuid.uuid4()),
-        #     email="customer@commerce.local",
-        #     name="John Doe",
-        #     role="customer",
-        #     status="active",
-        #     hashed_password=get_password_hash("password123")
-        # )
-        # db.add_all([admin, customer])
+        customer = User(
+            id=str(uuid.uuid4()),
+            email="customer@commerce.local",
+            name="John Doe",
+            role="customer",
+            status="active",
+            hashed_password=get_password_hash("password123")
+        )
+        db.add_all([admin, customer])
 
         # Brands
         apple = Brand(

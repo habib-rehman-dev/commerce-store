@@ -24,7 +24,7 @@ async def google_login(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid internal authentication")
 
     user = await user_service.get_user_by_email(db, data.email)
-    is_admin = data.email == settings.ADMIN_EMAIL.lower()
+    is_admin = data.email.lower() == settings.ADMIN_EMAIL.lower()
     if not user:
         user = User(
             email=data.email,
@@ -34,16 +34,17 @@ async def google_login(
             status="active",
         )
         db.add(user)
-        await db.flush()
     else:
         user.name = data.name or user.name
         user.image = data.image or user.image
         if is_admin:
             user.role = "admin"
-        await db.flush()
+
+    await db.commit()
+    await db.refresh(user)
 
     return AuthResponse(
-        access_token=create_access_token(user.id, user.role, user.email),
+        access_token=create_access_token(str(user.id), user.role, user.email),
         user=UserResponse.model_validate(user),
     )
 
