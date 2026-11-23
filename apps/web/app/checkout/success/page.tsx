@@ -48,9 +48,15 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-500 mb-4">
           <CheckCircle2 className="w-10 h-10" />
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Order Confirmed!</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">
+          {order?.payment_status === "paid" ? "Payment Successful & Order Confirmed!" : "Order Placed Successfully!"}
+        </h1>
         <p className="text-sm text-muted-foreground mt-2">
-          Thank you for your purchase. We have received your order and are preparing shipment.
+          {order?.payment_status === "paid"
+            ? "Your card payment was processed successfully. We have received your order and are preparing shipment."
+            : order?.payment_method === "cod"
+            ? "Your Cash on Delivery order is confirmed. Payment will be collected when the parcel is delivered."
+            : "Thank you for your purchase. We have received your order."}
         </p>
       </div>
 
@@ -63,7 +69,7 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
             </div>
             <div className="flex gap-2">
               <Badge variant={order.payment_status === "paid" ? "default" : "secondary"} className="capitalize">
-                Payment: {order.payment_status}
+                Payment: {order.payment_status === "paid" ? "Paid" : order.payment_method === "cod" ? "Cash on Delivery" : order.payment_status}
               </Badge>
               <Badge variant="outline" className="capitalize">
                 Status: {order.status}

@@ -106,9 +106,9 @@ async def create_checkout_session(db: AsyncSession, user_id: str, order_id: str)
         except stripe.error.StripeError as exc:
             raise ValueError(f"Stripe Checkout error: {exc.user_message or str(exc)}") from exc
     else:
-        # Dev / test mode fallback without requiring live Stripe keys
+        # Interactive checkout payment page
         session_id = f"cs_test_{order.id[:8]}"
-        checkout_url = f"{settings.CLIENT_URL}/checkout/success?session_id={session_id}&order_id={order.id}"
+        checkout_url = f"{settings.CLIENT_URL}/checkout/pay?session_id={session_id}&order_id={order.id}"
 
     # Upsert pending payment record
     p_res = await db.execute(select(Payment).where(Payment.order_id == order.id))

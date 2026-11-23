@@ -60,7 +60,7 @@ export function CheckoutForm({ token, initialCoupon }: Props) {
         if (session.url) {
           window.location.href = session.url;
         } else {
-          router.push(`/checkout/success?session_id=${session.session_id}&order_id=${order.id}`);
+          router.push(`/checkout/pay?session_id=${session.session_id}&order_id=${order.id}`);
         }
       } else {
         // Cash on delivery
