@@ -1,44 +1,85 @@
-import Link from "next/link";
+import Link from "next/link"
+import { ArrowUpRight, ShoppingBag } from "lucide-react"
 
 export function Footer() {
   return (
-    <footer className="border-t bg-muted/40 py-12 text-muted-foreground">
-      <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
-        <div>
-          <span className="font-bold text-foreground text-lg">CommerceStore</span>
-          <p className="mt-2 text-sm">
-            High performance modern e-commerce storefront powered by Next.js 15, Turborepo, and FastAPI.
+    <footer className="mt-8 border-t border-border/70 bg-card">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8 lg:py-16">
+        <div className="max-w-sm">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 font-semibold tracking-tight text-foreground"
+          >
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <ShoppingBag className="size-[18px]" />
+            </span>
+            <span className="text-lg">
+              Commerce<span className="text-primary">Store</span>
+            </span>
+          </Link>
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            A thoughtful little corner of the internet for useful things and
+            everyday favourites.
           </p>
         </div>
 
         <div>
-          <h4 className="font-semibold text-foreground text-sm mb-3">Shop</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link href="/products" className="hover:text-foreground">All Products</Link></li>
-            <li><Link href="/products?categoryId=electronics" className="hover:text-foreground">Electronics</Link></li>
-            <li><Link href="/products?categoryId=apparel" className="hover:text-foreground">Apparel</Link></li>
+          <h2 className="text-sm font-semibold">Explore</h2>
+          <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+            <li>
+              <Link
+                href="/products"
+                className="transition hover:text-foreground"
+              >
+                All products
+              </Link>
+            </li>
+            <li>
+              <Link href="/cart" className="transition hover:text-foreground">
+                Your shopping bag
+              </Link>
+            </li>
           </ul>
         </div>
 
         <div>
-          <h4 className="font-semibold text-foreground text-sm mb-3">Account</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link href="/dashboard" className="hover:text-foreground">My Profile</Link></li>
-            <li><Link href="/cart" className="hover:text-foreground">Shopping Bag</Link></li>
-            <li><Link href="/sign-in" className="hover:text-foreground">Sign In</Link></li>
+          <h2 className="text-sm font-semibold">Your account</h2>
+          <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+            <li>
+              <Link
+                href="/dashboard"
+                className="transition hover:text-foreground"
+              >
+                Account overview
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/sign-in"
+                className="transition hover:text-foreground"
+              >
+                Sign in
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/sign-up"
+                className="inline-flex items-center gap-1 transition hover:text-foreground"
+              >
+                Create an account <ArrowUpRight className="size-3.5" />
+              </Link>
+            </li>
           </ul>
-        </div>
-
-        <div>
-          <h4 className="font-semibold text-foreground text-sm mb-3">Platform</h4>
-          <p className="text-xs">
-            FastAPI Backend • Next.js 15 App Router • SQLite / PostgreSQL • Auth.js v5 • Tailwind v4
-          </p>
         </div>
       </div>
-      <div className="container mx-auto px-4 mt-8 pt-6 border-t text-xs text-center">
-        © {new Date().getFullYear()} CommerceStore. All rights reserved.
+      <div className="border-t border-border/70">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p>
+            © {new Date().getFullYear()} CommerceStore. Made for good finds.
+          </p>
+          <p>Simple shopping, thoughtfully done.</p>
+        </div>
       </div>
     </footer>
-  );
+  )
 }
